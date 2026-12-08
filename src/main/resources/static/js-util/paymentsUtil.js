@@ -346,8 +346,6 @@ export class PaymentsUtil {
         return PaymentsUtil.getCredentials(selectedMerchant);
     }
 
-
-
     static async populatePaymentMethodOptions() {
         const merchantId = localStorage.getItem("selectedMerchant");
         const paymentMethodsResponse = await PaymentsUtil.makePaymentMethodsCall(merchantId, null, "1000", "JPY", null, null); //TODO: Fix defaults
