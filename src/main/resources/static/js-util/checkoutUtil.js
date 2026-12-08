@@ -156,6 +156,8 @@ export class CheckoutUtil {
 
         console.log("Mounting Checkout version " + version)
 
+        CheckoutUtil.unmountCheckout();
+
         if (version.startsWith("6.")) {
             const { AdyenCheckout } = window.AdyenWeb;
             const checkout = await AdyenCheckout(checkoutConfiguration);
@@ -169,6 +171,11 @@ export class CheckoutUtil {
             console.error("Unsupported checkout version");
         }
 
+    }
+
+    static async unmountCheckout() {
+        const container = document.querySelector(CheckoutUtil.MOUNT_CONTAINER);
+        container.innerHTML = '';
     }
 
     static async mountSavedCards(checkoutConfiguration, dropinConfiguration, version) {

@@ -5,6 +5,8 @@ import { CheckoutUtil } from '../js-util/checkoutUtil.js';
 var adyenComponent = null;
 var cardLastFour = "";
 var cardBrand = "";
+var adyenReviewConfiguration = {};
+var paymentState = {};
 const inputForm = document.getElementById("inputForm");
 const checkoutForm = document.getElementById("checkoutForm");
 const confirmationForm = document.getElementById("confirmationForm");
@@ -44,9 +46,6 @@ async function initializeCheckout() {
         environment: merchantEnvironment,
         countryCode: countryCode,
         locale: locale,
-        onAdditionalDetails: async (state, component, actions) => {
-            await CheckoutUtil.onAdditionalDetails(merchantId, state, component, actions);
-        },
         onPaymentCompleted: (result, component) => {
             CheckoutUtil.onPaymentEvent(result, component);
         },
@@ -60,7 +59,24 @@ async function initializeCheckout() {
 
     var dropinConfiguration = CheckoutUtil.getDropinConfiguration(amount, currency, countryCode);
     if (sessionsMode === "two-step") {
-        dropinConfiguration.paymentMethodsConfiguration.card.showPayButton = false;
+        adyenReviewConfiguration = {
+            ...configuration,
+            session: { id: configuration.session.id },
+        	onAction: (actionElement) => {
+        	    console.log("Performing action: ", actionElement);
+                actionElement.mount('#dropin-container');
+            },
+        };
+        configuration.onReview = (state, component, reviewDetails) => {
+            paymentState = state;
+            confirmationForm.style.display = "block";
+            cardInformation.innerHTML = `
+                <h2>${cardBrand} ****${cardLastFour}</h2>
+            `
+
+            CheckoutUtil.unmountCheckout();
+            adyenComponent = null;
+        }
         dropinConfiguration.paymentMethodsConfiguration.card.onBinLookup =  (binData) => {
             console.log("BIN data retrieved:", binData)
             cardBrand = binData.detectedBrands.at(0);
@@ -76,10 +92,6 @@ async function initializeCheckout() {
 
     inputForm.style.display = "none";
     checkoutForm.style.display = "block";
-
-    if (sessionsMode === "two-step") {
-        nextButton.style.display = "block";
-    }
 }
 
 window.onload = function() {
@@ -87,23 +99,11 @@ window.onload = function() {
         event.preventDefault(); // Prevent the default form submission
         initializeCheckout();
     });
-    document.getElementById("nextButton").addEventListener("click", function(event) {
-        adyenComponent.showValidation();
-        if (adyenComponent.isValid) {
-            console.log(adyenComponent);
-            checkoutForm.style.display = "none";
-            confirmationForm.style.display = "block";
-            nextButton.style.display = "none";
-            cardInformation.innerHTML = `
-                <h2>${cardBrand} ****${cardLastFour}</h2>
-            `
-        }
-    });
-    document.getElementById("paymentButton").addEventListener("click", function(event) {
-        if (adyenComponent.isValid) {
-            PaymentsUtil.disableWithMessage("paymentButton", "Loading...");
-        }
-        adyenComponent.submit();
+    document.getElementById("paymentButton").addEventListener("click", async function(event) {
+        PaymentsUtil.disableWithMessage("paymentButton", "Loading...");
+        const { AdyenCheckout } = window.AdyenWeb;
+        const checkout = await AdyenCheckout(adyenReviewConfiguration);
+        checkout.processPayment(paymentState);
     });
 };
 
