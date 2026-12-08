@@ -346,9 +346,11 @@ export class PaymentsUtil {
         return PaymentsUtil.getCredentials(selectedMerchant);
     }
 
+
+
     static async populatePaymentMethodOptions() {
         const merchantId = localStorage.getItem("selectedMerchant");
-        const paymentMethodsResponse = await PaymentsUtil.makePaymentMethodsCall(merchantId, null, null, null, null, null);
+        const paymentMethodsResponse = await PaymentsUtil.makePaymentMethodsCall(merchantId, null, "1000", "JPY", null, null); //TODO: Fix defaults
         const paymentMethodDropdown = document.getElementById("paymentMethod");
         paymentMethodsResponse.paymentMethods.forEach((paymentMethod) => {
             const option = document.createElement("option");
